@@ -84,10 +84,12 @@ html,body{height:100%}body{overflow:hidden}
 .sheet .lede{font-size:15px;color:var(--ink)}
 @media(min-width:900px){.sheet{left:auto;right:12px;bottom:12px;top:12px;width:420px;max-height:none;border-radius:14px}.bot{right:auto;max-width:640px}}
 button[data-l="hs"],#tblsum,#tbl,.k:has(#rule){display:none!important}
+#igcb{font-size:12px!important}
+.vleg{display:flex;gap:0;margin:6px 0 2px;border-radius:4px;overflow:hidden;border:1px solid #13242e}.vleg span{flex:1;font:600 10.5px Overpass,sans-serif;text-align:center;padding:2px 0;color:#13242e}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div class="mapcol"><div class="mapbox" id="mb"><svg id="map" aria-label="Map of climbs around Veronica"></svg>
 <div class="top"><button id="info" class="pill" aria-label="About, legend and hotspot list">Veronica thermals <span class="i">i</span></button></div>
-<div class="ctrl"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="gps" aria-pressed="false" aria-label="GPS">GPS</button><button id="fol" aria-pressed="true" aria-label="Follow">⌖</button></div><div id="gpsinfo" class="gpsinfo" hidden></div><div id="asinfo" class="gpsinfo asinfo" hidden></div>
+<div class="ctrl"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="gps" aria-pressed="false" aria-label="GPS">GPS</button><button id="fol" aria-pressed="true" aria-label="Follow">⌖</button><button id="igcb" aria-label="Load IGC file">IGC</button></div><input type="file" id="igcf" hidden><div id="gpsinfo" class="gpsinfo" hidden></div><div id="asinfo" class="gpsinfo asinfo" hidden></div>
 <div class="bot">
 <div id="det" class="card" hidden></div>
 <div id="lyr" class="tb" hidden><button data-l="heat" aria-pressed="true">Heatmap</button>
@@ -143,7 +145,7 @@ async function heatLoad(k){const h=D.heat,raw=Uint8Array.from(atob(h.maps[k]),c=
 function heatURL(){const k=VW+'_'+PR;if(HU[k])return HU[k];if(!HP[k]){HP[k]=1;heatLoad(k).catch(()=>{})}return null}
 function draw(){
  svg.innerHTML='';g=el('g',{});svg.appendChild(g);
- if(L.heat){const hu=heatURL();if(hu){const h=D.heat;g.appendChild(el('image',{href:hu,x:h.x0,y:h.y0,width:h.nx,height:h.ny,preserveAspectRatio:'none',opacity:.85}))}}
+ if(L.heat){const hu=heatURL();if(hu){const h=D.heat;g.appendChild(el('image',{href:hu,x:h.x0,y:h.y0,width:h.nx,height:h.ny,preserveAspectRatio:'none',opacity:IG?.4:.85}))}}
  const rings=el('g',{});for(const r of [5,10,20,50,100,200]){rings.appendChild(el('circle',{cx:0,cy:0,r,fill:'none',stroke:'#a8551b','stroke-width':1,'vector-effect':'non-scaling-stroke','stroke-dasharray':'4 4',opacity:.6}));const t=el('text',{x:r*0.72,y:-r*0.72,class:'ring sc'});t.textContent=r+' km';rings.appendChild(t)}
  g.appendChild(rings);
  const RF=D.ref||{};
@@ -161,7 +163,7 @@ function draw(){
  const ap=el('g',{class:'ap'});ap.appendChild(el('rect',{x:-1,y:-1,width:2,height:2,fill:'#13242e',class:'apr'}));g.appendChild(ap);
  const at=el('text',{x:0,y:0,class:'lab sc ','data-dx':10,'data-dy':-8});at.textContent='Veronica';g.appendChild(at);
  if(L.hs)for(const h of HS()){if(PR!=='all'&&!h.per[PR])continue;const[x,y]=P(h.lat,h.lon);const t=el('text',{x,y,class:'lab sc','data-dx':-8,'data-dy':5});t.textContent=h.id;g.appendChild(t)}
- drawGPS();scaleMarks()}
+ drawIGC();drawGPS();scaleMarks()}
 function scaleMarks(){if(!vb||!g)return;const u=vb.w/svg.clientWidth;for(const e of g.querySelectorAll('[data-minw]'))e.style.display=vb.w<+e.dataset.minw?'':'none';placeGl();
  for(const d of g.querySelectorAll('.dot'))d.setAttribute('r',d.dataset.r*u);
  for(const t of g.querySelectorAll('.sc')){t.style.fontSize=((t.classList.contains('ring')||t.classList.contains('aslab')?11:t.classList.contains('reflab')||t.classList.contains('aflab')?12:14)*u)+'px';t.style.strokeWidth=(t.classList.contains('lab')?4:3)*u;if(t.dataset.dx){if(!t.dataset.x){t.dataset.x=t.getAttribute('x');t.dataset.y=t.getAttribute('y')}t.setAttribute('x',+t.dataset.x+t.dataset.dx*u);t.setAttribute('y',+t.dataset.y+t.dataset.dy*u)}}
@@ -223,6 +225,56 @@ const ro=new ResizeObserver(()=>{if(vb)setVB(vb.x,vb.y,vb.w,vb.h)});ro.observe(s
 Promise.resolve(JSON.parse(document.getElementById('dat').textContent)).then(d=>{D=d;const h=D.hs[0],ds=D.fl.map(f=>f.d).sort(),ps=[...new Set(D.fl.map(f=>f.p))],mo=x=>new Date(x+'T12:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'numeric'});
 const top=[...D.hs].sort((a,b)=>b.rate-a.rate).slice(0,2).map(x=>`${x.id} (${x.d_home} km ${C16[Math.round(x.brg/22.5)%16]}, ${x.rate} m/s)`);
 document.getElementById('lede').textContent=`${D.n} self-launched flights (${D.nhome} from Veronica, the rest from Kiripotib and Bitterwasser), ${mo(ds[0])} – ${mo(ds[ds.length-1])}, ${ps.length} pilots. Red on the heatmap means good climbs (see the legend) are found there more often than average. "Ground source" traces each climb back down with the measured wind; sources usually sit 1–3 km upwind. Mornings bring easterly wind and favour the area west and southwest of Veronica; after 15:00 the wind turns westerly and the better climbs are 15–25 km north and northeast.`;if(D.rule)document.getElementById('rule').textContent=`Hotspot (H = where you climb, S = ground source): ${D.rule[0]}+ flights, ${D.rule[1]}+ pilots, ${D.rule[2]}+ days within 2.5 km`;if(D.ref&&D.ref.af)document.querySelector('[data-l=af]').hidden=false;if(D.ref&&D.ref.roads)document.querySelector('[data-l=roads]').hidden=false;if(D.ref&&D.ref.as){document.getElementById('asb').hidden=false;for(const e of document.querySelectorAll('.asleg'))e.hidden=false}near();draw();table();draw();table()}).catch(()=>{document.getElementById('det').textContent='Could not load the flight data.'});
+
+// ---- IGC overlay: track coloured by climb/sink ----
+let IG=null;
+const VC=[[-2,'#1f3fa8','#fff'],[-0.5,'#7fb2e6'],[0.5,'#ffffff'],[1.5,'#ffd84a'],[3,'#ff8c1a'],[1e9,'#e0201b','#fff']];
+const vcol=v=>{for(const c of VC)if(v<c[0])return c[1];return VC[VC.length-1][1]};
+function parseIGC(txt){const fx=[];let pil='',gl='',reg='',dt='',last=-1,add=0;
+ for(const ln0 of txt.split(/\r?\n/)){const ln=ln0.trim();
+  if(ln.startsWith('HFPLT'))pil=ln.split(':').slice(1).join(':').trim();
+  else if(ln.startsWith('HFGTY'))gl=ln.split(':').slice(1).join(':').trim();
+  else if(ln.startsWith('HFGID'))reg=ln.split(':').slice(1).join(':').trim();
+  else if(ln.startsWith('HFDTE')){const m=ln.match(/(\d{6})/);if(m)dt=m[1]}
+  else if(ln[0]==='B'&&ln.length>=35&&ln[24]==='A'){let t=+ln.slice(1,3)*3600+ +ln.slice(3,5)*60+ +ln.slice(5,7)+add;if(last>=0&&t<last-3600){add+=86400;t+=86400}
+   if(t-last<1)continue;last=t;
+   let la=+ln.slice(7,9)+ +ln.slice(9,14)/60000;if(ln[14]==='S')la=-la;let lo=+ln.slice(15,18)+ +ln.slice(18,23)/60000;if(ln[23]==='W')lo=-lo;
+   fx.push([t,la,lo,+ln.slice(25,30),+ln.slice(30,35)])}}
+ if(fx.length<10)throw new Error('No GPS fixes found');
+ const usePr=fx.some(f=>f[3]!==0),A=fx.map(f=>usePr?f[3]:f[4]);
+ // vario over a 20 s window
+ const v=new Array(fx.length).fill(0);let a=0,b=0;
+ for(let i=0;i<fx.length;i++){while(fx[a][0]<fx[i][0]-10)a++;while(b<fx.length-1&&fx[b+1][0]<=fx[i][0]+10)b++;const d=fx[b][0]-fx[a][0];v[i]=d>0?(A[b]-A[a])/d:0}
+ // trim ground roll: first/last point moving faster than 15 m/s
+ const sp=i=>{const j=Math.min(i+5,fx.length-1),d=fx[j][0]-fx[i][0];if(!d)return 0;const dy=(fx[j][1]-fx[i][1])*111195,dx=(fx[j][2]-fx[i][2])*111195*Math.cos(fx[i][1]*Math.PI/180);return Math.hypot(dx,dy)/d};
+ let i0=0,i1=fx.length-1;while(i0<i1&&sp(i0)<15)i0++;while(i1>i0&&sp(Math.max(0,i1-5))<15)i1--;
+ if(i1-i0<10){i0=0;i1=fx.length-1}
+ const pts=[];for(let i=i0;i<=i1;i++)pts.push({t:fx[i][0],xy:P(fx[i][1],fx[i][2]),alt:A[i],v:v[i]});
+ const ds=dt?`20${dt.slice(4,6)}-${dt.slice(2,4)}-${dt.slice(0,2)}`:'';
+ return{pts,pil,gl,reg,date:ds,maxA:Math.max(...pts.map(p=>p.alt)),dur:pts[pts.length-1].t-pts[0].t,src:usePr?'pressure':'GPS'}}
+const hm=t=>{t=((t+7200)%86400+86400)%86400;return String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')};
+function drawIGC(){if(!IG)return;const gg=el('g',{id:'igcg'}),p=IG.pts,pl=a=>a.map(q=>q.xy[0].toFixed(3)+','+q.xy[1].toFixed(3)).join(' ');
+ gg.appendChild(el('polyline',{points:pl(p),fill:'none',stroke:'#13242e','stroke-width':6,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round','stroke-linecap':'round'}));
+ let run=[p[0]],col=vcol(p[0].v);
+ const flush=()=>{if(run.length>1)gg.appendChild(el('polyline',{points:pl(run),fill:'none',stroke:col,'stroke-width':3.5,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round','stroke-linecap':'round'}))};
+ for(let i=1;i<p.length;i++){const c=vcol(p[i].v);run.push(p[i]);if(c!==col){flush();run=[p[i]];col=c}}flush();
+ const hit=el('polyline',{points:pl(p),fill:'none',stroke:'transparent','stroke-width':22,'vector-effect':'non-scaling-stroke','pointer-events':'stroke',style:'cursor:pointer'});
+ hit.addEventListener('click',e=>{if(moved)return;e.stopPropagation();const c=pt(e);let best=null,bd=1e18;for(const q of IG.pts){const d=(q.xy[0]-c[0])**2+(q.xy[1]-c[1])**2;if(d<bd){bd=d;best=q}}
+  if(best){asInfo(`${hm(best.t)} · ${Math.round(best.alt).toLocaleString('en')} m · ${best.v>=0?'+':''}${best.v.toFixed(1)} m/s`);const m=svg.querySelector('#igcm');if(m)m.remove();
+   const mk=el('circle',{id:'igcm',cx:best.xy[0],cy:best.xy[1],r:6*vb.w/svg.clientWidth,fill:vcol(best.v),stroke:'#13242e','stroke-width':2,'vector-effect':'non-scaling-stroke'});mk.classList.add('dot');mk.dataset.r=6;gg.appendChild(mk)}});
+ gg.appendChild(hit);g.appendChild(gg)}
+function igcCard(){const dt=document.getElementById('det');dt.hidden=false;const h=Math.floor(IG.dur/3600),m=Math.round(IG.dur%3600/60);
+ dt.innerHTML=`<button class="x" aria-label="Remove flight">✕</button><h2>${esc(IG.pil||'Flight')}${IG.date?', '+esc(IG.date):''}</h2>
+ <p class="note" style="margin:0">${esc([IG.gl,IG.reg].filter(Boolean).join(' · '))}${IG.gl||IG.reg?' · ':''}${h}h${String(m).padStart(2,'0')} · max ${Math.round(IG.maxA).toLocaleString('en')} m (${IG.src} altitude)</p>
+ <div class="vleg"><span style="background:#1f3fa8;color:#fff">&lt;−2</span><span style="background:#7fb2e6">−2…−0.5</span><span style="background:#fff">±0.5</span><span style="background:#ffd84a">0.5…1.5</span><span style="background:#ff8c1a">1.5…3</span><span style="background:#e0201b;color:#fff">&gt;3</span></div>
+ <p class="note" style="margin:0">m/s, averaged over 20 s. Tap the track for time, height and vario. The file stays on your device.</p>`;
+ dt.querySelector('.x').onclick=()=>{IG=null;dt.hidden=true;draw()}}
+window._igc=()=>({IG,vb});
+document.getElementById('igcb').onclick=()=>document.getElementById('igcf').click();
+document.getElementById('igcf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{IG=parseIGC(await f.text());sel=null;draw();igcCard();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const q of IG.pts){x0=Math.min(x0,q.xy[0]);x1=Math.max(x1,q.xy[0]);y0=Math.min(y0,q.xy[1]);y1=Math.max(y1,q.xy[1])}
+  const pad=Math.max(x1-x0,y1-y0)*0.08+1;if(wid!==null){follow=false;fb.setAttribute('aria-pressed','false')}fit(x0-pad,y0-pad,x1+pad,y1+pad)}
+ catch(err){asInfo('Could not read that file as an IGC flight: '+err.message)}};
 }
 </script>
 </body></html>
