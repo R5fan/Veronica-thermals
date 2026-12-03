@@ -86,7 +86,7 @@ html,body{height:100%}body{overflow:hidden}
 button[data-l="hs"],#tblsum,#tbl,.k:has(#rule){display:none!important}
 #igcb{font-size:12px!important}
 .vleg{display:flex;gap:0;margin:6px 0 2px;border-radius:4px;overflow:hidden;border:1px solid #13242e}.vleg span{flex:1;font:600 10.5px Overpass,sans-serif;text-align:center;padding:2px 0;color:#13242e}
-#liveb{font-size:12px!important}#liveb[aria-pressed=true]{background:#0b7285!important;color:#fff!important}
+#liveb,#satb{font-size:12px!important}#satb[aria-pressed=true]{background:#13242e!important;color:#fff!important}#liveb[aria-pressed=true]{background:#0b7285!important;color:#fff!important}
 .lvl{font:700 11px Overpass,sans-serif;fill:#0b3d4a;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
 #lvc{position:fixed;top:60px;left:8px;right:64px;max-width:340px;z-index:30;background:#fff;color:#13242e;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.25);padding:10px 12px;font:14px/1.45 Overpass,sans-serif}
 #lvc .lvh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}#lvc .x{border:0;background:none;font-size:18px;min-width:36px;min-height:36px;cursor:pointer}
@@ -94,7 +94,7 @@ button[data-l="hs"],#tblsum,#tbl,.k:has(#rule){display:none!important}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div class="mapcol"><div class="mapbox" id="mb"><svg id="map" aria-label="Map of climbs around Veronica"></svg>
 <div class="top"><button id="info" class="pill" aria-label="About, legend and hotspot list">Veronica thermals <span class="i">i</span></button></div>
-<div class="ctrl"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="gps" aria-pressed="false" aria-label="GPS">GPS</button><button id="fol" aria-pressed="true" aria-label="Follow">⌖</button><button id="igcb" aria-label="Load IGC file">IGC</button><button id="liveb" aria-pressed="false" aria-label="Live OGN traffic">Live</button></div><input type="file" id="igcf" hidden><div id="lvc" hidden></div><div id="gpsinfo" class="gpsinfo" hidden></div><div id="asinfo" class="gpsinfo asinfo" hidden></div>
+<div class="ctrl"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="gps" aria-pressed="false" aria-label="GPS">GPS</button><button id="fol" aria-pressed="true" aria-label="Follow">⌖</button><button id="igcb" aria-label="Load IGC file">IGC</button><button id="liveb" aria-pressed="false" aria-label="Live OGN traffic">Live</button><button id="satb" aria-pressed="false" aria-label="Satellite clouds">Sat</button></div><input type="file" id="igcf" hidden><div id="lvc" hidden></div><div id="gpsinfo" class="gpsinfo" hidden></div><div id="asinfo" class="gpsinfo asinfo" hidden></div>
 <div class="bot">
 <div id="det" class="card" hidden></div>
 <div id="lyr" class="tb" hidden><button data-l="heat" aria-pressed="true">Heatmap</button>
@@ -133,7 +133,7 @@ const P=(la,lo)=>[(lo-HOME[1])*K*S,-(la-HOME[0])*S];
 const C16=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];let D=null,VW='alt',PR='all',L={heat:true,hs:false,dots:false,tracks:false,rel:false,roads:true,af:true,as:true},sel=null,vb=null;
 const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function setVB(x,y,w,h){const r=svg.clientWidth/svg.clientHeight||1;if(w/h<r)w=h*r;else h=w/r;const MW=2;if(Math.min(w,h)<MW){const k=MW/Math.min(w,h),cx=x+w/2,cy=y+h/2;w*=k;h*=k;x=cx-w/2;y=cy-h/2}vb={x,y,w,h};svg.setAttribute('viewBox',`${x} ${y} ${w} ${h}`);scaleMarks()}
+function setVB(x,y,w,h){if(typeof cloudSoon==='function')setTimeout(cloudSoon,0);const r=svg.clientWidth/svg.clientHeight||1;if(w/h<r)w=h*r;else h=w/r;const MW=2;if(Math.min(w,h)<MW){const k=MW/Math.min(w,h),cx=x+w/2,cy=y+h/2;w*=k;h*=k;x=cx-w/2;y=cy-h/2}vb={x,y,w,h};svg.setAttribute('viewBox',`${x} ${y} ${w} ${h}`);scaleMarks()}
 function fit(x0,y0,x1,y1){const cx=(x0+x1)/2,cy=(y0+y1)/2,r=svg.clientWidth/svg.clientHeight||1;let w=x1-x0,h=y1-y0;if(w/h<r)w=h*r;else h=w/r;setVB(cx-w/2,cy-h/2,w,h)}
 const near=()=>fit(-14,-22,14,6);
 function full(){let a=[1e9,1e9,-1e9,-1e9];for(const f of D.fl)for(const p of f.tr){const[x,y]=P(p[0],p[1]);a=[Math.min(a[0],x),Math.min(a[1],y),Math.max(a[2],x),Math.max(a[3],y)]}fit(a[0]-5,a[1]-5,a[2]+5,a[3]+5)}
@@ -150,7 +150,7 @@ async function heatLoad(k){const h=D.heat,raw=Uint8Array.from(atob(h.maps[k]),c=
 function heatURL(){const k=VW+'_'+PR;if(HU[k])return HU[k];if(!HP[k]){HP[k]=1;heatLoad(k).catch(()=>{})}return null}
 function draw(){
  svg.innerHTML='';g=el('g',{});svg.appendChild(g);
- if(L.heat){const hu=heatURL();if(hu){const h=D.heat;g.appendChild(el('image',{href:hu,x:h.x0,y:h.y0,width:h.nx,height:h.ny,preserveAspectRatio:'none',opacity:IG?.4:.85}))}}
+ if(L.heat){const hu=heatURL();if(hu){const h=D.heat;g.appendChild(el('image',{href:hu,x:h.x0,y:h.y0,width:h.nx,height:h.ny,preserveAspectRatio:'none',opacity:IG?.4:.85}))}drawSat()}
  const rings=el('g',{});for(const r of [5,10,20,50,100,200]){rings.appendChild(el('circle',{cx:0,cy:0,r,fill:'none',stroke:'#a8551b','stroke-width':1,'vector-effect':'non-scaling-stroke','stroke-dasharray':'4 4',opacity:.6}));const t=el('text',{x:r*0.72,y:-r*0.72,class:'ring sc'});t.textContent=r+' km';rings.appendChild(t)}
  g.appendChild(rings);
  const RF=D.ref||{};
@@ -330,6 +330,20 @@ function lvCard(){const c=document.getElementById('lvc'),o=LD.find(x=>x.id===LSE
  c.querySelector('.x').onclick=()=>{LSEL=null;c.hidden=true;draw()};
  c.querySelector('.fav').onclick=()=>{fav?LFAV.delete(LSEL):LFAV.add(LSEL);ls.set('lvfav',[...LFAV]);draw();lvCard()}}
 document.getElementById('liveb').onclick=()=>{LV=!LV;clearInterval(LTI);if(LV){liveFetch();LTI=setInterval(liveFetch,5000);asInfo('Live OGN/FLARM traffic, every 5 s. Purple: Veronica gliders, pink: favourites, teal: other gliders. Tap a plane for its track.')}else{LD=[];LSEL=null;document.getElementById('lvc').hidden=true;draw()}liveBtn()};
+const TZN='Africa/Windhoek';
+// ---- Meteosat true-colour cloud layer (EUMETSAT, MTG FCI) ----
+let CL=false,CIMG=null,CT='',CTI=null,CDEB=null,CREQ='';
+const CBASE='https://view.eumetsat.int/geoserver/mtg_fd/rgb_truecolour/ows';
+const satBtn=()=>{const b=document.getElementById('satb');b.setAttribute('aria-pressed',CL);b.textContent=CL&&CT?'Sat '+new Date(CT).toLocaleTimeString('en-GB',{timeZone:TZN,hour:'2-digit',minute:'2-digit'}):'Sat'};
+async function cloudTime(){try{const r=await fetch(CBASE+'?service=WMS&version=1.3.0&request=GetCapabilities',{cache:'no-store'});const m=(await r.text()).match(/<Dimension name="time" default="([^"]+)"/);if(m)CT=m[1]}catch(e){}satBtn()}
+function cloudLoad(){if(!CL||!vb)return;const pad=.3,x=vb.x-vb.w*pad,y=vb.y-vb.h*pad,w=vb.w*(1+2*pad),h=vb.h*(1+2*pad),a=unP(x,y),b=unP(x+w,y+h);
+ const W=Math.min(1400,Math.round(svg.clientWidth*1.6*(1+2*pad))),H=Math.max(64,Math.round(W*h/w));
+ const url=`${CBASE}?service=WMS&version=1.3.0&request=GetMap&layers=rgb_truecolour&styles=&crs=EPSG:4326&bbox=${b[0].toFixed(4)},${a[1].toFixed(4)},${a[0].toFixed(4)},${b[1].toFixed(4)}&width=${W}&height=${H}&format=image/jpeg${CT?'&time='+CT:''}`;
+ if(url===CREQ)return;CREQ=url;const im=new Image();im.onload=()=>{if(CREQ!==url)return;CIMG={href:url,x,y,w,h};draw()};im.onerror=()=>{if(CREQ===url)asInfo('Could not load the satellite image.')};im.src=url}
+function drawSat(){if(!CL||!CIMG)return;g.appendChild(el('image',{href:CIMG.href,x:CIMG.x,y:CIMG.y,width:CIMG.w,height:CIMG.h,preserveAspectRatio:'none',opacity:.85,style:'pointer-events:none'}))}
+function cloudSoon(){if(!CL)return;clearTimeout(CDEB);CDEB=setTimeout(cloudLoad,700)}
+document.getElementById('satb').onclick=async()=>{CL=!CL;clearInterval(CTI);satBtn();if(CL){await cloudTime();cloudLoad();CTI=setInterval(async()=>{await cloudTime();CREQ='';cloudLoad()},600000);
+ asInfo(location.hostname.endsWith('github.io')?`Meteosat true-colour image, ${CT?new Date(CT).toLocaleTimeString('en-GB',{timeZone:TZN,hour:'2-digit',minute:'2-digit'})+' local':'latest'} (EUMETSAT). Updates every 10 min.`:'Satellite images are blocked in this preview. Open the GitHub page to see them.')}else{CIMG=null;CREQ='';draw()}};
 window._live=()=>({LD,LV,LH,LFAV});
 (function liveAuto(){if(!vb||!g){setTimeout(liveAuto,300);return}if(!LV){LV=true;liveFetch();LTI=setInterval(liveFetch,5000);liveBtn()}})();
 }
