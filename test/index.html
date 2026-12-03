@@ -88,9 +88,9 @@ button[data-l="hs"],#tblsum,#tbl,.k:has(#rule){display:none!important}
 .vleg{display:flex;gap:0;margin:6px 0 2px;border-radius:4px;overflow:hidden;border:1px solid #13242e}.vleg span{flex:1;font:600 10.5px Overpass,sans-serif;text-align:center;padding:2px 0;color:#13242e}
 #liveb,#satb{font-size:12px!important}#satb[aria-pressed=true]{background:#13242e!important;color:#fff!important}#liveb[aria-pressed=true]{background:#0b7285!important;color:#fff!important}
 .lvl{font:700 11px Overpass,sans-serif;fill:#0b3d4a;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
-#lvc{position:fixed;top:60px;left:8px;right:64px;max-width:340px;z-index:30;background:#fff;color:#13242e;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.25);padding:10px 12px;font:14px/1.45 Overpass,sans-serif}
+#lvc{position:fixed;top:60px;left:8px;right:64px;max-width:340px;z-index:30;background:#fff;color:#13242e;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.25);padding:4px 6px 6px 12px;font:14px/1.45 Overpass,sans-serif}
 #lvc .lvh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}#lvc .x{border:0;background:none;font-size:18px;min-width:36px;min-height:36px;cursor:pointer}
-#lvc .lvs{color:#5c6b73;font-size:12.5px;margin:2px 0 8px}#lvc .fav{border:1px solid #d6336c;color:#d6336c;background:#fff;border-radius:999px;padding:7px 14px;font:600 13px Overpass,sans-serif;min-height:36px}#lvc .fav[aria-pressed=true]{background:#d6336c;color:#fff}
+#lvc .lvh span{display:flex;align-items:center}#lvc .xi{border:1.5px solid #5c6b73;color:#5c6b73;background:none;border-radius:50%;width:22px;height:22px;min-width:22px;padding:0;font:700 13px/1 Georgia,serif;font-style:italic;cursor:pointer;margin-right:6px}#lvc .xi[aria-expanded=true]{background:#13242e;color:#fff;border-color:#13242e}#lvc .lvs{color:#5c6b73;font-size:12.5px;margin:4px 0 8px}#lvc .fav{border:1px solid #d6336c;color:#d6336c;background:#fff;border-radius:999px;padding:7px 14px;font:600 13px Overpass,sans-serif;min-height:36px}#lvc .fav[aria-pressed=true]{background:#d6336c;color:#fff}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div class="mapcol"><div class="mapbox" id="mb"><svg id="map" aria-label="Map of climbs around Veronica"></svg>
 <div class="top"><button id="info" class="pill" aria-label="About, legend and hotspot list">Veronica thermals <span class="i">i</span></button></div>
@@ -283,7 +283,7 @@ document.getElementById('igcf').onchange=async e=>{const f=e.target.files[0];e.t
  catch(err){asInfo('Could not read that file as an IGC flight: '+err.message)}};
 
 // ---- Live OGN / FLARM traffic ----
-let LDEL=false,LV=false,LD=[],LTS=0,LTI=null,LERR=false,LSEL=null;
+let LXP=false,LDEL=false,LV=false,LD=[],LTS=0,LTI=null,LERR=false,LSEL=null;
 const unP=(x,y)=>[HOME[0]-y/S,HOME[1]+x/(K*S)];
 const LVC={1:'#0b7285',2:'#e67700'},FAVC='#d6336c',VERC='#7048e8';
 const VERO={"DKBRG": 17, "DKJPL": 11, "DKEEY": 10, "DKDTS": 6, "DKFBD": 6, "OK1123": 4, "DKKBD": 4, "DKQEB": 3, "DKBZE": 3, "DKMBD": 2, "OK3043": 2, "DKIBD": 2};
@@ -324,10 +324,11 @@ function drawLive(){if(!LV)return;const gg=el('g',{id:'lvg'}),now=Date.now(),f=v
  g.appendChild(gg);placeLv()}
 function lvCard(){const c=document.getElementById('lvc'),o=LD.find(x=>x.id===LSEL);if(!LSEL){c.hidden=true;return}
  const h=LH[LSEL]||[],fav=LFAV.has(LSEL),mins=h.length>1?Math.round((h[h.length-1][0]-h[0][0])/60000):0;c.hidden=false;
- c.innerHTML=`<div class="lvh"><b>${esc(o?lname(o):'Out of view')}</b><button class="x" aria-label="Close">✕</button></div>`+
+ c.innerHTML=`<div class="lvh"><b>${esc(o?lname(o):'Out of view')}</b><span><button class="xi" aria-label="More info" aria-expanded="${LXP}">i</button><button class="x" aria-label="Close">✕</button></span></div>`+
  (o?`<div>${Math.round(o.alt).toLocaleString('en')} m · <b>${o.vz>=0?'+':''}${o.vz.toFixed(1)} m/s</b> · ${Math.round(o.sp)} km/h · ${o.age<90?o.age+' s':Math.round(o.age/60)+' min'} ago</div>`:'')+
- `<div class="lvs">${h.length>1?`Track logged: ${mins} min, ${h.length} points`:'No track logged yet'}${o&&o.rx?' · via '+esc(o.rx):''}${o&&isVer(o)?`<br>Veronica glider: ${VERO[vKey(o)]} logged flights from here`:''}</div>`+
- `<button class="fav" aria-pressed="${fav}">${fav?'★ Favourite':'☆ Add to favourites'}</button>`;
+ `<div class="lvmore"${LXP?'':' hidden'}><div class="lvs">${h.length>1?`Track logged: ${mins} min, ${h.length} points`:'No track logged yet'}${o&&o.rx?' · via '+esc(o.rx):''}${o&&isVer(o)?`<br>Veronica glider: ${VERO[vKey(o)]} logged flights from here`:''}</div>`+
+ `<button class="fav" aria-pressed="${fav}">${fav?'★ Favourite':'☆ Add to favourites'}</button></div>`;
+ c.querySelector('.xi').onclick=()=>{LXP=!LXP;lvCard()};
  c.querySelector('.x').onclick=()=>{LSEL=null;c.hidden=true;draw()};
  c.querySelector('.fav').onclick=()=>{fav?LFAV.delete(LSEL):LFAV.add(LSEL);ls.set('lvfav',[...LFAV]);draw();lvCard()}}
 document.getElementById('liveb').onclick=()=>{LV=!LV;clearInterval(LTI);if(LV){liveFetch();LTI=setInterval(liveFetch,5000);asInfo('Live OGN/FLARM traffic, every 5 s. Purple: Veronica gliders, pink: favourites, teal: other gliders. Tap a plane for its track.')}else{LD=[];LSEL=null;document.getElementById('lvc').hidden=true;draw()}liveBtn()};
