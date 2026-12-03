@@ -287,7 +287,9 @@ let LDEL=false,LV=false,LD=[],LTS=0,LTI=null,LERR=false,LSEL=null;
 const unP=(x,y)=>[HOME[0]-y/S,HOME[1]+x/(K*S)];
 const LVC={1:'#0b7285',2:'#e67700',6:'#5f3dc4',7:'#5f3dc4'},FAVC='#d6336c';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let LH=ls.get('lvtr',{}),LFAV=new Set(ls.get('lvfav',[]));
+let LH=ls.get('lvtr',{}),LFAV=new Set(ls.get('lvfav',[])),LDEF=new Set(ls.get('lvdef',[]));
+const DEFREG=['KMDB','KMBD','KBRG'],DEFCN=['DTS'];
+const isDef=o=>{const r=(o.reg||'').toUpperCase().replace(/[^A-Z0-9]/g,''),c=(o.cn||'').toUpperCase();return DEFREG.some(x=>r.endsWith(x))||DEFCN.includes(c)};
 (()=>{const cut=Date.now()-12*3600e3;for(const k in LH){LH[k]=LH[k].filter(p=>p[0]>cut);if(!LH[k].length)delete LH[k]}})();
 const lname=o=>{const cn=o.cn&&!o.cn.startsWith('_')?o.cn:'',rg=o.reg&&!/^[0-9a-f]{6,8}$/i.test(o.reg)?o.reg:'';return[cn,rg].filter(Boolean).join(' · ')||'Unknown'};
 const liveBtn=()=>{const b=document.getElementById('liveb');b.setAttribute('aria-pressed',LV);b.textContent=LV?(LERR?'Live !':'Live '+(vb?LD.filter(o=>{const q=P(o.la,o.lo);return q[0]>=vb.x&&q[0]<=vb.x+vb.w&&q[1]>=vb.y&&q[1]<=vb.y+vb.h}).length:LD.length)):'Live'};
@@ -297,7 +299,7 @@ async function liveFetch(){if(!LV||!vb)return;const cx=vb.x+vb.w/2,cy=vb.y+vb.h/
   for(const m of doc.getElementsByTagName('m')){const f=(m.getAttribute('a')||'').split(',');if(f.length<14)continue;
    const o={la:+f[0],lo:+f[1],cn:f[2],reg:f[3],alt:+f[4],age:+f[6],trk:+f[7],sp:+f[8],vz:+f[9],ty:+f[10],rx:f[11]||''};
    o.id=(f[12]&&f[12]!=='0')?f[12]:f[13];
-   if(!(o.age<=900)||o.sp>350||o.alt>7000||isNaN(o.la))continue;out.push(o);
+   if(!(o.age<=900)||o.sp>350||o.alt>7000||isNaN(o.la))continue;out.push(o);if(isDef(o)&&!LDEF.has(o.id)){LDEF.add(o.id);LFAV.add(o.id);ls.set('lvdef',[...LDEF]);ls.set('lvfav',[...LFAV])}
    if(o.sp>=30){const t=now-o.age*1000,h=LH[o.id]||(LH[o.id]=[]),l=h[h.length-1];if(!l||(t-l[0]>1500&&(l[1]!==+o.la.toFixed(5)||l[2]!==+o.lo.toFixed(5))))h.push([t,+o.la.toFixed(5),+o.lo.toFixed(5),Math.round(o.alt)]);if(h.length>2500)h.splice(0,h.length-2500)}}
   LD=out;LERR=false;LTS=now;ls.set('lvtr',LH);const mn=out.length?Math.min(...out.map(o=>o.age)):0;if(mn>120&&!LDEL){asInfo(`OGN data is running ${Math.round(mn/60)} min behind right now.`);LDEL=true}else if(mn<=120)LDEL=false}catch(e){if(!LERR)asInfo(location.hostname.endsWith('github.io')?'Could not reach live.glidernet.org; will keep retrying.':'Live traffic is blocked in this preview. Open the GitHub page to see it.');LERR=true}
  liveBtn();draw();if(LSEL)lvCard()}
