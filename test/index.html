@@ -304,9 +304,9 @@ async function liveFetch(){if(!LV||!vb)return;const cx=vb.x+vb.w/2,cy=vb.y+vb.h/
    if(!(o.age<=900)||o.sp>350||o.alt>7000||isNaN(o.la))continue;out.push(o);if(isDef(o)&&!LDEF.has(o.id)){LDEF.add(o.id);LFAV.add(o.id);ls.set('lvdef',[...LDEF]);ls.set('lvfav',[...LFAV])}
    if(o.sp>=30){const t=now-o.age*1000,h=LH[o.id]||(LH[o.id]=[]),l=h[h.length-1];if(!l||(t-l[0]>1500&&(l[1]!==+o.la.toFixed(5)||l[2]!==+o.lo.toFixed(5))))h.push([t,+o.la.toFixed(5),+o.lo.toFixed(5),Math.round(o.alt)]);if(h.length>2500)LH[o.id]=h.filter((q,i)=>i>=h.length-1000||i%2===0)}}
   LD=out;LERR=false;LTS=now;ls.set('lvtr',LH);const mn=out.length?Math.min(...out.map(o=>o.age)):0;if(mn>120&&!LDEL){asInfo(`OGN data is running ${Math.round(mn/60)} min behind right now.`);LDEL=true}else if(mn<=120)LDEL=false}catch(e){if(!LERR)asInfo(location.hostname.endsWith('github.io')?'Could not reach live.glidernet.org; will keep retrying.':'Live traffic is blocked in this preview. Open the GitHub page to see it.');LERR=true}
- liveBtn();draw();if(LSEL)lvCard()}
+ liveBtn();draw();if(LSEL)lvCard();srvSync()}
 function drawLive(){if(!LV)return;const gg=el('g',{id:'lvg'}),now=Date.now(),f=v=>v.toFixed(3),pl=a=>{const q=a.map(p=>P(p[1],p[2]));let d='M'+f(q[0][0])+','+f(q[0][1]);for(let i=0;i<q.length-1;i++){const p0=q[i-1]||q[i],p1=q[i],p2=q[i+1],p3=q[i+2]||p2;d+=` C${f(p1[0]+(p2[0]-p0[0])/6)},${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)},${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])},${f(p2[1])}`}return d};
- for(const o of LD){const h=LH[o.id];if(!h||h.length<2)continue;const sel=o.id===LSEL,fav=LFAV.has(o.id);
+ for(const o of LD){const h=TH(o.id);if(!h||h.length<2)continue;const sel=o.id===LSEL,fav=LFAV.has(o.id);
   const pts=sel?h:h.filter(p=>p[0]>now-600e3);if(pts.length<2)continue;
   if(sel)gg.appendChild(el('path',{d:pl(pts),fill:'none',stroke:'#fff','stroke-width':5,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'}));
   gg.appendChild(el('path',{d:pl(pts),fill:'none',stroke:lcol(o),'stroke-width':sel?2.6:1.6,opacity:sel?1:.55,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'}))
@@ -320,7 +320,7 @@ function drawLive(){if(!LV)return;const gg=el('g',{id:'lvg'}),now=Date.now(),f=v
   ic.appendChild(el('path',{d,stroke:'#fff','stroke-width':sel?2.6:3,'stroke-linecap':'round',fill:'none'}));
   ic.appendChild(el('path',{d,stroke:c,'stroke-width':1.4,'stroke-linecap':'round',fill:'none'}));
   ic.appendChild(el('circle',{cx:0,cy:0,r:10,fill:'transparent'}));
-  ic.addEventListener('click',e=>{e.stopPropagation();LSEL=o.id;draw();lvCard()});
+  ic.addEventListener('click',e=>{e.stopPropagation();LSEL=o.id;draw();lvCard();srvSync()});
   gg.appendChild(ic);
   if(gnd&&!fav&&!sel)continue;
   const imp=fav||sel||(typeof isVer==='function'&&isVer(o)),t=el('text',imp?{x,y,class:'lvl sc','data-dx':9,'data-dy':-7}:{x,y,class:'lvl sc','data-dx':9,'data-dy':-7,'data-minw':40});t.setAttribute('style',fav?'fill:'+FAVC:isVer(o)?'fill:'+VERC:'');t.textContent=(o.cn&&!o.cn.startsWith('_')?o.cn+' ':'')+Math.round(o.alt)+'m '+(o.vz>=0?'+':'')+o.vz.toFixed(1);gg.appendChild(t)}
@@ -354,12 +354,28 @@ function wgFree(h){
    const mn=Math.min(ab,bc,ca),mxl=Math.max(ab,bc,ca);if(t<500?mn>=.28*t:(mn>=.25*t&&mxl<=.45*t))fai={d:t,r:[ix[a],ix[b],ix[c]]}}}}
  const bonus=Math.max(.3*fai.d,.2*or.d);
  return{d:best.d,r:best.r&&best.r.map(i=>p[i]),or:or.d,orr:or.r&&or.r.map(i=>p[i]),fai:fai.d,fr:fai.r&&fai.r.map(i=>p[i]),bonus,raw:best.d+bonus,bt:.3*fai.d>=.2*or.d?'FAI':'O&R'}}
-function wgGet(id){const h=LH[id];if(!h||h.length<3)return null;const c=WGC[id];if(c&&(c.n===h.length||Date.now()-c.t<30000))return c.v;const v=wgFree(h);WGC[id]={n:h.length,t:Date.now(),v};return v}
+function wgGet(id){const h=TH(id);if(!h||h.length<3)return null;const c=WGC[id];if(c&&c.f===h[0][0]&&(c.n===h.length||Date.now()-c.t<30000))return c.v;const v=wgFree(h);WGC[id]={n:h.length,f:h[0][0],t:Date.now(),v};return v}
+// ---- Track server (Home Assistant add-on) ----
+const SRV=(()=>{try{const u=new URLSearchParams(location.search).get('trk');if(u==='off'){localStorage.removeItem('trksrv');return''}if(u){localStorage.setItem('trksrv',u.replace(/\/+$/,''));return u.replace(/\/+$/,'')}return localStorage.getItem('trksrv')||''}catch(e){return''}})();
+const SH={},SFROM={},SLAST={},THC={};let SBUSY=false,SERR=false,SSEL=0;
+const tzMid=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:TZN,hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'}).formatToParts(new Date()),g=k=>+(p.find(x=>x.type===k)||{value:0}).value;return Date.now()-((g('hour')*60+g('minute'))*60+g('second'))*1000};
+function TH(id){const a=SH[id],b=LH[id];if(!a||!a.length)return b;if(!b||!b.length)return a;const k=a.length+':'+b.length+':'+a[a.length-1][0]+':'+b[b.length-1][0];if(THC[id]&&THC[id].k===k)return THC[id].v;
+ const m=[...a,...b].sort((x,y)=>x[0]-y[0]),v=[];for(const p of m){const l=v[v.length-1];if(!l||p[0]-l[0]>1500)v.push(p)}THC[id]={k,v};return v}
+async function srvGet(q){const r=await fetch(SRV+q,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return(await r.json()).ac||{}}
+function srvPut(ac,from){for(const id in ac){const p=ac[id].p.map(q=>[q[0],q[1],q[2],q[3]]);if(from!==undefined){SH[id]=p;SFROM[id]=from}else{const h=SH[id]||(SH[id]=[]),lt=h.length?h[h.length-1][0]:0;for(const q of p)if(q[0]>lt)h.push(q)}if(p.length)SLAST[id]=Math.max(SLAST[id]||0,p[p.length-1][0])}}
+async function srvSync(){if(!SRV||SBUSY)return;SBUSY=true;const now=Date.now(),hex=id=>/^[0-9A-F]{6}$/i.test(id);let ch=false;
+ try{const need=LD.map(o=>o.id).filter(id=>hex(id)&&SFROM[id]===undefined).slice(0,100);
+  if(need.length){const f=now-11*60e3,ac=await srvGet(`/api/tracks?ids=${need.join(',')}&from=${f}`);for(const id of need){SFROM[id]=f;if(!ac[id])SH[id]=SH[id]||[]}srvPut(ac,undefined);ch=true}
+  if(LSEL&&hex(LSEL)){const mid=tzMid();if(!(SFROM[LSEL]<=mid)){srvPut(await srvGet(`/api/track/${LSEL}?from=${mid}`),mid);if(!SH[LSEL])SH[LSEL]=[];SFROM[LSEL]=mid;SSEL=now;ch=true}
+   else if(now-SSEL>30e3){SSEL=now;srvPut(await srvGet(`/api/track/${LSEL}?from=${mid}&since=${SLAST[LSEL]||mid}`));ch=true}}
+  if(SERR){SERR=false;asInfo('Track server reachable again.')}}
+ catch(e){if(!SERR)asInfo('Could not reach your track server ('+SRV.replace(/^https?:\/\//,'')+'). Showing tracks logged on this device only.');SERR=true}
+ SBUSY=false;if(ch){draw();if(LSEL)lvCard()}}
 function lvCard(){const c=document.getElementById('lvc'),o=LD.find(x=>x.id===LSEL);if(!LSEL){c.hidden=true;return}
- const h=LH[LSEL]||[],fav=LFAV.has(LSEL),mins=h.length>1?Math.round((h[h.length-1][0]-h[0][0])/60000):0;c.hidden=false;
+ const h=TH(LSEL)||[],fav=LFAV.has(LSEL),mins=h.length>1?Math.round((h[h.length-1][0]-h[0][0])/60000):0;c.hidden=false;
  c.innerHTML=`<div class="lvh"><b>${esc(o?lname(o):'Out of view')}</b><span><button class="xi" aria-label="More info" aria-expanded="${LXP}">i</button><button class="x" aria-label="Close">✕</button></span></div>`+
  (o?`<div>${Math.round(o.alt).toLocaleString('en')} m · <b>${o.vz>=0?'+':''}${o.vz.toFixed(1)} m/s</b> · ${Math.round(o.sp)} km/h · ${o.age<90?o.age+' s':Math.round(o.age/60)+' min'} ago</div>`:'')+
- `<div class="lvmore"${LXP?'':' hidden'}><div class="lvs">${h.length>1?`Track logged: ${mins} min, ${h.length} points`:'No track logged yet'}${o&&o.rx?' · via '+esc(o.rx):''}${o&&isVer(o)?`<br>Veronica glider: ${VERO[vKey(o)]} logged flights from here`:''}</div>${(()=>{const w=wgGet(LSEL);return w&&w.d>=5?`<div class="lvs wg">WeGlide Free (est.): <b>${Math.round(w.d)} km</b> distance${w.bonus>=1?` + ${w.bt} bonus ${Math.round(w.bt==='FAI'?w.fai:w.or)} km`:''} = <b>${Math.round(w.raw)} raw pts</b><br><small>From the logged part of the track only; dashed line shows the route.</small></div>`:''})()}`+
+ `<div class="lvmore"${LXP?'':' hidden'}><div class="lvs">${h.length>1?`Track ${SFROM[LSEL]<=tzMid()?'today (track server)':'logged'}: ${mins} min, ${h.length} points`:'No track logged yet'}${o&&o.rx?' · via '+esc(o.rx):''}${o&&isVer(o)?`<br>Veronica glider: ${VERO[vKey(o)]} logged flights from here`:''}</div>${(()=>{const w=wgGet(LSEL);return w&&w.d>=5?`<div class="lvs wg">WeGlide Free (est.): <b>${Math.round(w.d)} km</b> distance${w.bonus>=1?` + ${w.bt} bonus ${Math.round(w.bt==='FAI'?w.fai:w.or)} km`:''} = <b>${Math.round(w.raw)} raw pts</b><br><small>${SFROM[LSEL]<=tzMid()?'From today\'s track on your track server':'From the logged part of the track only'}; dashed line shows the route.</small></div>`:''})()}`+
  `<button class="fav" aria-pressed="${fav}">${fav?'★ Favourite':'☆ Add to favourites'}</button></div>`;
  c.querySelector('.xi').onclick=()=>{LXP=!LXP;lvCard();draw()};
  c.querySelector('.x').onclick=()=>{LSEL=null;c.hidden=true;draw()};
