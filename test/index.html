@@ -283,23 +283,23 @@ document.getElementById('igcf').onchange=async e=>{const f=e.target.files[0];e.t
  catch(err){asInfo('Could not read that file as an IGC flight: '+err.message)}};
 
 // ---- Live OGN / FLARM traffic ----
-let LV=false,LD=[],LTS=0,LTI=null,LERR=false,LSEL=null;
+let LDEL=false,LV=false,LD=[],LTS=0,LTI=null,LERR=false,LSEL=null;
 const unP=(x,y)=>[HOME[0]-y/S,HOME[1]+x/(K*S)];
 const LVC={1:'#0b7285',2:'#e67700',6:'#5f3dc4',7:'#5f3dc4'},FAVC='#d6336c';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let LH=ls.get('lvtr',{}),LFAV=new Set(ls.get('lvfav',[]));
 (()=>{const cut=Date.now()-12*3600e3;for(const k in LH){LH[k]=LH[k].filter(p=>p[0]>cut);if(!LH[k].length)delete LH[k]}})();
 const lname=o=>{const cn=o.cn&&!o.cn.startsWith('_')?o.cn:'',rg=o.reg&&!/^[0-9a-f]{6,8}$/i.test(o.reg)?o.reg:'';return[cn,rg].filter(Boolean).join(' · ')||'Unknown'};
-const liveBtn=()=>{const b=document.getElementById('liveb');b.setAttribute('aria-pressed',LV);b.textContent=LV?(LERR?'Live !':'Live '+LD.length):'Live'};
-async function liveFetch(){if(!LV||!vb)return;const a=unP(vb.x,vb.y),b=unP(vb.x+vb.w,vb.y+vb.h);
+const liveBtn=()=>{const b=document.getElementById('liveb');b.setAttribute('aria-pressed',LV);b.textContent=LV?(LERR?'Live !':'Live '+(vb?LD.filter(o=>{const q=P(o.la,o.lo);return q[0]>=vb.x&&q[0]<=vb.x+vb.w&&q[1]>=vb.y&&q[1]<=vb.y+vb.h}).length:LD.length)):'Live'};
+async function liveFetch(){if(!LV||!vb)return;const cx=vb.x+vb.w/2,cy=vb.y+vb.h/2,hw=Math.max(vb.w/2,100),hh=Math.max(vb.h/2,100),a=unP(cx-hw,cy-hh),b=unP(cx+hw,cy+hh);
  const url=`https://live.glidernet.org/lxml.php?a=0&b=${a[0].toFixed(4)}&c=${b[0].toFixed(4)}&d=${b[1].toFixed(4)}&e=${a[1].toFixed(4)}&z=9`;
  try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error(r.status);const doc=new DOMParser().parseFromString(await r.text(),'text/xml');const out=[],now=Date.now();
   for(const m of doc.getElementsByTagName('m')){const f=(m.getAttribute('a')||'').split(',');if(f.length<14)continue;
    const o={la:+f[0],lo:+f[1],cn:f[2],reg:f[3],alt:+f[4],age:+f[6],trk:+f[7],sp:+f[8],vz:+f[9],ty:+f[10],rx:f[11]||''};
    o.id=(f[12]&&f[12]!=='0')?f[12]:f[13];
-   if(!(o.age<=180)||o.sp>350||o.alt>7000||isNaN(o.la))continue;out.push(o);
-   if(o.sp>=30){const t=now-o.age*1000,h=LH[o.id]||(LH[o.id]=[]),l=h[h.length-1];if(!l||t-l[0]>4000)h.push([t,+o.la.toFixed(5),+o.lo.toFixed(5),Math.round(o.alt)]);if(h.length>2500)h.splice(0,h.length-2500)}}
-  LD=out;LERR=false;LTS=now;ls.set('lvtr',LH)}catch(e){if(!LERR)asInfo(location.hostname.endsWith('github.io')?'Could not reach live.glidernet.org; will keep retrying.':'Live traffic is blocked in this preview. Open the GitHub page to see it.');LERR=true}
+   if(!(o.age<=900)||o.sp>350||o.alt>7000||isNaN(o.la))continue;out.push(o);
+   if(o.sp>=30){const t=now-o.age*1000,h=LH[o.id]||(LH[o.id]=[]),l=h[h.length-1];if(!l||(t-l[0]>4000&&(l[1]!==+o.la.toFixed(5)||l[2]!==+o.lo.toFixed(5))))h.push([t,+o.la.toFixed(5),+o.lo.toFixed(5),Math.round(o.alt)]);if(h.length>2500)h.splice(0,h.length-2500)}}
+  LD=out;LERR=false;LTS=now;ls.set('lvtr',LH);const mn=out.length?Math.min(...out.map(o=>o.age)):0;if(mn>120&&!LDEL){asInfo(`OGN data is running ${Math.round(mn/60)} min behind right now.`);LDEL=true}else if(mn<=120)LDEL=false}catch(e){if(!LERR)asInfo(location.hostname.endsWith('github.io')?'Could not reach live.glidernet.org; will keep retrying.':'Live traffic is blocked in this preview. Open the GitHub page to see it.');LERR=true}
  liveBtn();draw();if(LSEL)lvCard()}
 function drawLive(){if(!LV)return;const gg=el('g',{id:'lvg'}),now=Date.now(),pl=a=>a.map(p=>{const q=P(p[1],p[2]);return q[0].toFixed(3)+','+q[1].toFixed(3)}).join(' ');
  for(const o of LD){const h=LH[o.id];if(!h||h.length<2)continue;const sel=o.id===LSEL,fav=LFAV.has(o.id);
@@ -320,7 +320,7 @@ function drawLive(){if(!LV)return;const gg=el('g',{id:'lvg'}),now=Date.now(),pl=
 function lvCard(){const c=document.getElementById('lvc'),o=LD.find(x=>x.id===LSEL);if(!LSEL){c.hidden=true;return}
  const h=LH[LSEL]||[],fav=LFAV.has(LSEL),mins=h.length>1?Math.round((h[h.length-1][0]-h[0][0])/60000):0;c.hidden=false;
  c.innerHTML=`<div class="lvh"><b>${esc(o?lname(o):'Out of view')}</b><button class="x" aria-label="Close">✕</button></div>`+
- (o?`<div>${Math.round(o.alt).toLocaleString('en')} m · <b>${o.vz>=0?'+':''}${o.vz.toFixed(1)} m/s</b> · ${Math.round(o.sp)} km/h · ${o.age}s ago</div>`:'')+
+ (o?`<div>${Math.round(o.alt).toLocaleString('en')} m · <b>${o.vz>=0?'+':''}${o.vz.toFixed(1)} m/s</b> · ${Math.round(o.sp)} km/h · ${o.age<90?o.age+' s':Math.round(o.age/60)+' min'} ago</div>`:'')+
  `<div class="lvs">${h.length>1?`Track logged: ${mins} min, ${h.length} points`:'No track logged yet'}${o&&o.rx?' · via '+esc(o.rx):''}</div>`+
  `<button class="fav" aria-pressed="${fav}">${fav?'★ Favourite':'☆ Add to favourites'}</button>`;
  c.querySelector('.x').onclick=()=>{LSEL=null;c.hidden=true;draw()};
