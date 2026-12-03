@@ -311,15 +311,16 @@ function drawLive(){if(!LV)return;const gg=el('g',{id:'lvg'}),now=Date.now(),f=v
   if(sel)gg.appendChild(el('path',{d:pl(pts),fill:'none',stroke:'#fff','stroke-width':5,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'}));
   gg.appendChild(el('path',{d:pl(pts),fill:'none',stroke:lcol(o),'stroke-width':sel?2.6:1.6,opacity:sel?1:.55,'vector-effect':'non-scaling-stroke','stroke-linejoin':'round'}))}
  for(const o of [...LD].sort((a,b)=>(LFAV.has(a.id)||a.id===LSEL)-(LFAV.has(b.id)||b.id===LSEL))){const[x,y]=P(o.la,o.lo),fav=LFAV.has(o.id),sel=o.id===LSEL,c=lcol(o),gnd=o.sp<30,old=(o.age>60||gnd)&&!fav&&!sel;
-  const ic=el('g',{class:'lv','data-x':x,'data-y':y,'data-r':o.trk,'data-s':fav||sel?1.45:1,opacity:old?.45:1,style:'cursor:pointer'});
+  const ic=el('g',{class:'lv','data-x':x,'data-y':y,'data-r':o.trk,'data-s':sel?1.25:fav?1.3:1,opacity:old?.45:1,style:'cursor:pointer'});
   const d='M0,-7 L0,6 M-8,-1.5 L8,-1.5 M-2.6,5 L2.6,5';
-  ic.appendChild(el('path',{d,stroke:sel?'#13242e':'#fff','stroke-width':3,'stroke-linecap':'round',fill:'none'}));
+  if(sel)ic.appendChild(el('circle',{cx:0,cy:0,r:11,fill:c,opacity:.28}));
+  ic.appendChild(el('path',{d,stroke:'#fff','stroke-width':sel?2.6:3,'stroke-linecap':'round',fill:'none'}));
   ic.appendChild(el('path',{d,stroke:c,'stroke-width':1.4,'stroke-linecap':'round',fill:'none'}));
   ic.appendChild(el('circle',{cx:0,cy:0,r:10,fill:'transparent'}));
   ic.addEventListener('click',e=>{e.stopPropagation();LSEL=o.id;draw();lvCard()});
   gg.appendChild(ic);
   if(gnd&&!fav&&!sel)continue;
-  const t=el('text',{x,y,class:'lvl sc','data-dx':9,'data-dy':-7,style:fav?'fill:'+FAVC:isVer(o)?'fill:'+VERC:''});t.textContent=(o.cn&&!o.cn.startsWith('_')?o.cn+' ':'')+Math.round(o.alt)+'m '+(o.vz>=0?'+':'')+o.vz.toFixed(1);gg.appendChild(t)}
+  const imp=fav||sel||(typeof isVer==='function'&&isVer(o)),t=el('text',imp?{x,y,class:'lvl sc','data-dx':9,'data-dy':-7}:{x,y,class:'lvl sc','data-dx':9,'data-dy':-7,'data-minw':40});t.setAttribute('style',fav?'fill:'+FAVC:isVer(o)?'fill:'+VERC:'');t.textContent=(o.cn&&!o.cn.startsWith('_')?o.cn+' ':'')+Math.round(o.alt)+'m '+(o.vz>=0?'+':'')+o.vz.toFixed(1);gg.appendChild(t)}
  g.appendChild(gg);placeLv()}
 function lvCard(){const c=document.getElementById('lvc'),o=LD.find(x=>x.id===LSEL);if(!LSEL){c.hidden=true;return}
  const h=LH[LSEL]||[],fav=LFAV.has(LSEL),mins=h.length>1?Math.round((h[h.length-1][0]-h[0][0])/60000):0;c.hidden=false;
